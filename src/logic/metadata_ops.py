@@ -10,7 +10,7 @@ _library_schemata = {}
 
 
 def _get_library_schema_impl(worker_pool, config_manager, library_name: str | None = None) -> dict:
-    logging.info(f"_get_library_schema_impl called for library_name '{library_name}'")
+    logging.debug(f"_get_library_schema_impl called for library_name '{library_name}'")
     if library_name in _library_schemata:
         logging.debug(f"_get_library_schema_impl returning cached schema for library_name '{library_name}'")
         return _library_schemata[library_name]
@@ -218,7 +218,7 @@ def _validate_and_normalize_changes(changes: dict, schema: dict) -> tuple[dict, 
 
 
 def _update_book_impl(worker_pool, config_manager, book_id: int, changes: dict, library_name: str | None = None) -> dict:
-    logging.info(f"_update_book_impl called for library_name '{library_name}', book_id '{book_id}' and changes '{changes}'")
+    logging.debug(f"_update_book_impl called for library_name '{library_name}', book_id '{book_id}' and changes '{changes}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     check_write_permission(lib_conf, changes_keys=changes.keys())
 
@@ -236,7 +236,7 @@ def _update_book_impl(worker_pool, config_manager, book_id: int, changes: dict, 
 
 
 def _bulk_update_metadata_impl(worker_pool, config_manager, field_name: str, old_value: str | None = None, new_value: str | None = None, book_ids: list[int] | None = None, library_name: str | None = None) -> dict:
-    logging.info(f"_bulk_update_metadata_impl called for library_name '{library_name}', field_name '{field_name}', old_value '{old_value}', new_value '{new_value}', book_ids '{book_ids}'")
+    logging.debug(f"_bulk_update_metadata_impl called for library_name '{library_name}', field_name '{field_name}', old_value '{old_value}', new_value '{new_value}', book_ids '{book_ids}'")
     if not field_name:
         logging.debug("_bulk_update_metadata_impl returning error 'field_name is required'")
         raise ValueError("field_name is required")
@@ -274,7 +274,7 @@ def _bulk_update_metadata_impl(worker_pool, config_manager, field_name: str, old
 
 
 def _get_field_values_impl(worker_pool, config_manager, library_name: str | None = None, field_name: str | None = None, book_ids: list[int] | None = None, value_filter: str | None = None, limit: int = 50, offset: int = 0) -> dict:
-    logging.info(f"_get_field_values_impl called for library_name '{library_name}', field_name '{field_name}', book_ids '{book_ids}', value_filter '{value_filter}', limit '{limit}', offset '{offset}'")
+    logging.debug(f"_get_field_values_impl called for library_name '{library_name}', field_name '{field_name}', book_ids '{book_ids}', value_filter '{value_filter}', limit '{limit}', offset '{offset}'")
     if not field_name:
         logging.debug("_get_field_values_impl returning error 'field_name is required'")
         raise ValueError("field_name is required")

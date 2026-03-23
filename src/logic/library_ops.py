@@ -5,7 +5,7 @@ from .permissions import get_lib_conf, validate_path_in_allowed
 from .metadata_ops import _update_book_impl
 
 def _list_export_files_impl(config_manager, library_name: str | None = None) -> list:
-    logging.info(f"_list_export_files_impl called for library_name '{library_name}'")
+    logging.debug(f"_list_export_files_impl called for library_name '{library_name}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     export_conf = lib_conf.get("export", {})
     allowed_paths = export_conf.get("allowed_paths", [])
@@ -23,7 +23,7 @@ def _list_export_files_impl(config_manager, library_name: str | None = None) -> 
 
 
 def _export_book_impl(worker_pool, config_manager, book_id: int, format: str | None = None, file_path: str | None = None, library_name: str | None = None) -> dict:
-    logging.info(f"_export_book_impl called for book_id '{book_id}' in library_name '{library_name}' with format '{format}' and file_path '{file_path}'")
+    logging.debug(f"_export_book_impl called for book_id '{book_id}' in library_name '{library_name}' with format '{format}' and file_path '{file_path}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     lib_name = lib_conf.get("name", "default")
 
@@ -87,7 +87,7 @@ def _export_book_impl(worker_pool, config_manager, book_id: int, format: str | N
 
 
 def _list_importable_files_impl(config_manager, library_name: str | None = None) -> list:
-    logging.info(f"_list_importable_files_impl called for library_name '{library_name}'")
+    logging.debug(f"_list_importable_files_impl called for library_name '{library_name}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     import_conf = lib_conf.get("import", {})
     allowed_paths = import_conf.get("allowed_paths", [])
@@ -107,7 +107,7 @@ def _list_importable_files_impl(config_manager, library_name: str | None = None)
 
 
 def _add_book_impl(worker_pool, config_manager, file_path: str, delete_source: bool = False, library_name: str | None = None, changes: dict | None = None) -> dict:
-    logging.info(f"_add_book_impl called for library_name '{library_name}' with file_path '{file_path}', delete_source '{delete_source}', changes '{changes}'")
+    logging.debug(f"_add_book_impl called for library_name '{library_name}' with file_path '{file_path}', delete_source '{delete_source}', changes '{changes}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     import_conf = lib_conf.get("import", {})
     allowed_paths = import_conf.get("allowed_paths", [])
@@ -145,7 +145,7 @@ def _add_book_impl(worker_pool, config_manager, file_path: str, delete_source: b
 
 
 def _delete_book_impl(worker_pool, config_manager, book_id: int, formats: list[str] | None = None, library_name: str | None = None) -> str:
-    logging.info(f"_delete_book_impl called for library_name '{library_name}' with book_id '{book_id}' and formats '{formats}'")
+    logging.debug(f"_delete_book_impl called for library_name '{library_name}' with book_id '{book_id}' and formats '{formats}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     perms = lib_conf.get("permissions", {})
     lib_name = lib_conf.get("name", "default")
@@ -160,7 +160,7 @@ def _delete_book_impl(worker_pool, config_manager, book_id: int, formats: list[s
 
 
 def _convert_book_impl(worker_pool, config_manager, book_id: int, target_format: str, library_name: str | None = None) -> dict:
-    logging.info(f"_convert_book_impl called for library_name '{library_name}' with book_id '{book_id}' and target_format '{target_format}'")
+    logging.debug(f"_convert_book_impl called for library_name '{library_name}' with book_id '{book_id}' and target_format '{target_format}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     perms = lib_conf.get("permissions", {})
     lib_name = lib_conf.get("name", "default")

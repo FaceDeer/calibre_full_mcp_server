@@ -1,0 +1,92 @@
+  Security Audit: Calibre Full MCP Server                                                                               
+                                          
+  CRITICAL                                                                                                              
+                                                                                                                        
+  1. Symlink-based Path Traversal — src/logic/permissions.py ~L104-129                                                  
+  validate_path_in_allowed() uses os.path.abspath() instead of os.path.realpath(). Symlinks within allowed directories  
+  aren't resolved before the path-prefix check, so an agent can place a symlink inside an allowed path pointing anywhere
+   on the filesystem, then import/export arbitrary files.                                                               
+                                                                                                                        
+  Fix: Replace os.path.abspath(path) with os.path.realpath(path) and re-validate that the resolved path still starts    
+  with an allowed directory.                                                                                            
+                                                                                                                        
+  2. ReDoS (Regex Denial of Service) — src/worker.py ~L166-167                                                          
+  The get_field_value_counts tool accepts a user-supplied regex parameter and compiles it with re.compile(regex) with no
+   validation, timeout, or complexity limit. A pathological pattern like (a+)+b applied to large field value sets will  
+  cause catastrophic backtracking and hang the worker process permanently.
+                                                                                                                        
+  Fix: Use a timeout via signal, run regex matching in a thread with a timeout, or limit/reject complex patterns.       
+  
+  ---                                                                                                                   
+  HIGH            
+      
+  3. Full Traceback Disclosure — src/worker.py ~L247, L714
+  Errors include traceback.format_exc() sent back to the client, revealing file system paths, installed module versions,
+   and internal code structure — useful information for further attacks.                                                
+                                                                                                                        
+  Fix: Log tracebacks server-side only; return generic error messages to clients.                                       
+                  
+  4. Library Path Disclosure in Error Messages — src/worker.py ~L239                                                    
+  Error messages like "Library not found at {library_path}" expose the actual filesystem path to the calling agent.
+                                                                                                                        
+  5. Sensitive Data in Logs — src/logic/library_ops.py and others
+  Function parameters (library names, file paths, field names) are logged at INFO level. Anyone with log file access can
+   reconstruct library structure and paths.
+
+  ---
+  MEDIUM
+        
+  6. Predictable Temp File Prefix — src/worker_pool.py ~L74-81
+  Temp log files use prefix=f"worker_{resolved_name}_", making them identifiable by name. NamedTemporaryFile is itself  
+  secure, but the predictable naming leaks library name information to anyone who can list /tmp.                        
+                                                                                                                        
+  7. Library Name Used Unvalidated in File Paths — src/worker_pool.py ~L67                                              
+  Library names from config are used directly in log file paths. If a library name somehow contained path separators, it
+   could write log files outside the intended directory.                                                                
+                  
+  ---                                                                                                                   
+  LOW / OBSERVATIONS
+                    
+  8. Subprocess inherits parent environment — src/worker_pool.py ~L88
+  Popen() is called without an explicit env= parameter. The list-based command prevents injection, but best practice is 
+  to pass a minimal, explicit environment.                                                                              
+                                                                                                                        
+  9. Incomplete JSON error handling — src/worker.py ~L741-742                                                           
+  JSON decode errors log "JSON Decode Error" with no context, making debugging harder and potentially masking issues.
+                                                                                                                        
+  10. Help topic path traversal — already fixed — src/logic/__init__.py ~L228-241                                       
+  Good news: the help topic lookup properly blocks .., /, and \ and uses os.path.basename(). Worth noting as an example 
+  of what the path validation elsewhere should look like.                                                               
+                  
+  ---                                                                                                                   
+  Summary Table   
+                                                                                                                        
+  ┌─────┬──────────┬──────────────────────────────────────────────────┬────────────────┐
+  │  #  │ Severity │                      Issue                       │      File      │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤
+  │ 1   │ Critical │ Symlink path traversal via abspath vs realpath   │ permissions.py │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤
+  │ 2   │ Critical │ ReDoS via unvalidated user regex                 │ worker.py      │                                
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤
+  │ 3   │ High     │ Full tracebacks returned to clients              │ worker.py      │                                
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 4   │ High     │ Library filesystem paths in error messages       │ worker.py      │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 5   │ High     │ Sensitive params logged at INFO level            │ logic/ files   │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 6   │ Medium   │ Predictable temp file prefix leaks library names │ worker_pool.py │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 7   │ Medium   │ Library name unvalidated in log file paths       │ worker_pool.py │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 8   │ Low      │ Subprocess inherits full parent env              │ worker_pool.py │
+  ├─────┼──────────┼──────────────────────────────────────────────────┼────────────────┤                                
+  │ 9   │ Low      │ Minimal JSON error handling                      │ worker.py      │
+  └─────┴──────────┴──────────────────────────────────────────────────┴────────────────┘                                
+                  
+  ---
+  Most Important Fixes
+                                                                                                                        
+  1. permissions.py: os.path.realpath() instead of os.path.abspath(), then re-check the result against allowed paths.
+  2. worker.py regex: Add a timeout or complexity guard around user-supplied regex compilation/execution.               
+  3. Error responses globally: Strip tracebacks and paths before returning errors to clients — log them internally      
+  instead.

@@ -35,7 +35,7 @@ from .library_ops import (
 # --- Book Reading Functions ---
 
 def _search_books_impl(worker_pool, query: str | None = None, library_name: str | None = None, limit: int = 50, offset: int = 0, fields: list[str] | None = None, text_field_limit: int | None = None) -> dict:
-    logging.info(f"_search_books_impl called for query '{query}' and library_name '{library_name}' and limit '{limit}' and offset '{offset}' and fields '{fields}' and text_field_limit '{text_field_limit}'")
+    logging.debug(f"_search_books_impl called for query '{query}' and library_name '{library_name}' and limit '{limit}' and offset '{offset}' and fields '{fields}' and text_field_limit '{text_field_limit}'")
     res = worker_pool.send_rpc(library_name, "search_books", {
         "query": query or "", "limit": limit, "offset": offset, "fields": fields, "text_field_limit": text_field_limit
     })
@@ -44,7 +44,7 @@ def _search_books_impl(worker_pool, query: str | None = None, library_name: str 
 
 
 def _get_book_details_impl(worker_pool, config_manager, book_id: int, library_name: str | None = None, fields: list[str] | None = None) -> dict:
-    logging.info(f"_get_book_details_impl called for book_id '{book_id}' and library_name '{library_name}' and fields '{fields}'")
+    logging.debug(f"_get_book_details_impl called for book_id '{book_id}' and library_name '{library_name}' and fields '{fields}'")
     details = worker_pool.send_rpc(library_name, "get_book_details", {"book_id": book_id, "fields": fields})
 
     lib_conf = config_manager.get_library_config(library_name)
@@ -62,7 +62,7 @@ def _get_book_details_impl(worker_pool, config_manager, book_id: int, library_na
 
 
 def _get_book_content_impl(worker_pool, config_manager, book_id: int, library_name: str | None = None, limit: int = 30000, offset: int = 0, sentence_aware: bool = True) -> dict:
-    logging.info(f"_get_book_content_impl called for book_id '{book_id}' and library_name '{library_name}' and limit '{limit}' and offset '{offset}' and sentence_aware '{sentence_aware}'")
+    logging.debug(f"_get_book_content_impl called for book_id '{book_id}' and library_name '{library_name}' and limit '{limit}' and offset '{offset}' and sentence_aware '{sentence_aware}'")
 
     auto_convert = False
     lib_conf = config_manager.get_library_config(library_name)
@@ -106,7 +106,7 @@ def _get_book_content_impl(worker_pool, config_manager, book_id: int, library_na
 
 
 def _fts_search_impl(worker_pool, query: str, library_name: str | None = None) -> list:
-    logging.info(f"_fts_search_impl called for query '{query}' and library_name '{library_name}'")
+    logging.debug(f"_fts_search_impl called for query '{query}' and library_name '{library_name}'")
     res = worker_pool.send_rpc(library_name, "fts_search", {"query": query})
     logging.debug(f"_fts_search_impl returning result '{res}'")
     return res
@@ -129,7 +129,7 @@ def _purge_search_cache():
         del SEARCH_CACHE[k]
 
 def _search_book_content_impl(worker_pool, config_manager, book_id: int, query: str, hit_limit: int = 10, offset: int = 0, library_name: str | None = None) -> dict:
-    logging.info(f"_search_book_content_impl called for book_id '{book_id}' and query '{query}' and hit_limit '{hit_limit}' and offset '{offset}' and library_name '{library_name}'")
+    logging.debug(f"_search_book_content_impl called for book_id '{book_id}' and query '{query}' and hit_limit '{hit_limit}' and offset '{offset}' and library_name '{library_name}'")
     auto_convert = False
     lib_conf = config_manager.get_library_config(library_name)
     if lib_conf:
@@ -210,14 +210,14 @@ def _search_book_content_impl(worker_pool, config_manager, book_id: int, query: 
 # --- Resource / Help Functions ---
 
 def _list_libraries_impl(config_manager) -> list:
-    logging.info("_list_libraries_impl called")
+    logging.debug("_list_libraries_impl called")
     res = config_manager.list_libraries()
     logging.debug(f"_list_libraries_impl returning result '{res}'")
     return res
 
 
 def _list_help_topics_impl(skills_dir: str) -> str:
-    logging.info("_list_help_topics_impl called")
+    logging.debug("_list_help_topics_impl called")
     files = glob.glob(os.path.join(skills_dir, "*.md"))
     topics = [os.path.splitext(os.path.basename(f))[0] for f in files]
     res = "Available help topics:\n" + "\n".join(f"- {t}" for t in topics)
@@ -226,7 +226,7 @@ def _list_help_topics_impl(skills_dir: str) -> str:
 
 
 def _get_help_topic_impl(topic: str, skills_dir: str) -> str:
-    logging.info(f"_get_help_topic_impl called for topic '{topic}' and skills_dir '{skills_dir}'")
+    logging.debug(f"_get_help_topic_impl called for topic '{topic}' and skills_dir '{skills_dir}'")
     if ".." in topic or "/" in topic or "\\" in topic:
         logging.debug(f"_get_help_topic_impl returning error 'Invalid topic name.'")
         raise ValueError("Invalid topic name.")

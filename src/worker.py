@@ -164,6 +164,12 @@ def _get_field_value_counts(db, field_name, book_ids, regex):
     """
     # Pre‑compile regex if given as string
     if regex is not None and not hasattr(regex, 'search'):
+        if isinstance(regex, str):
+            if len(regex) > 100:
+                raise ValueError("Regex pattern is too long, rejected to prevent ReDoS.")
+            # Basic guard against nested quantifiers that cause catastrophic backtracking
+            if re.search(r'(\([^)]+[*+]\)[*+])|([*+][*+])', regex):
+                raise ValueError("Complex regex rejected to prevent ReDoS.")
         regex = re.compile(regex)
 
     # Fetch values only for the requested books (or all if book_ids is None)
@@ -236,7 +242,7 @@ def main():
         library_path = os.path.abspath("test_library")
     
     if not os.path.exists(library_path):
-        print(json.dumps({"error": f"Library not found at {library_path}"}), file=sys.stderr)
+        print(json.dumps({"error": "Library not found"}), file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -244,7 +250,8 @@ def main():
         if hasattr(database, 'new_api'):
             database = database.new_api
     except Exception as e:
-        print(json.dumps({"error": f"DB Init failed: {str(e)}", "traceback": traceback.format_exc()}), file=sys.stderr)
+        print(f"DB Init failed with internal error: {traceback.format_exc()}", file=sys.stderr)
+        print(json.dumps({"error": f"DB Init failed: {str(e)}"}), file=sys.stderr)
         sys.exit(1)
 
     # Signal readiness
@@ -711,6 +718,7 @@ def main():
 
             except Exception as e:
                 error = str(e)
+                # Log traceback separately to stderr for server admins, do not include it in client response
                 print(f"Internal Error processing {method}: {traceback.format_exc()}", file=sys.stderr)
 
             # Send Response

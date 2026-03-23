@@ -109,12 +109,12 @@ def validate_path_in_allowed(file_path, allowed_paths, operation_name="Operation
     Returns: absolute path string if valid
     Raises: PermissionError if not within any allowed path
     """
-    abs_file_path = os.path.abspath(file_path)
+    abs_file_path = os.path.realpath(file_path)
     is_windows = os.name == 'nt'
     check_path = abs_file_path.lower() if is_windows else abs_file_path
 
     for path in allowed_paths:
-        abs_allowed = os.path.abspath(path)
+        abs_allowed = os.path.realpath(path)
         allowed_check = abs_allowed.lower() if is_windows else abs_allowed
 
         if check_path.startswith(allowed_check):
