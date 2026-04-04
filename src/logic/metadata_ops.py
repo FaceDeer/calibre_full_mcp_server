@@ -1,4 +1,5 @@
 import re
+import json
 import logging
 from dateutil import parser as dateutil_parser
 from datetime import datetime
@@ -218,6 +219,11 @@ def _validate_and_normalize_changes(changes: dict, schema: dict) -> tuple[dict, 
 
 
 def _update_book_impl(worker_pool, config_manager, book_id: int, changes: dict, library_name: str | None = None) -> dict:
+    # Coerce types: some MCP clients serialize int/dict params as strings
+    if isinstance(book_id, str):
+        book_id = int(book_id)
+    if isinstance(changes, str):
+        changes = json.loads(changes)
     logging.info(f"_update_book_impl called for library_name '{library_name}', book_id '{book_id}' and changes '{changes}'")
     lib_conf = get_lib_conf(config_manager, library_name)
     check_write_permission(lib_conf, changes_keys=changes.keys())
@@ -236,6 +242,11 @@ def _update_book_impl(worker_pool, config_manager, book_id: int, changes: dict, 
 
 
 def _bulk_update_metadata_impl(worker_pool, config_manager, field_name: str, old_value: str | None = None, new_value: str | None = None, book_ids: list[int] | None = None, library_name: str | None = None) -> dict:
+    # Coerce types: some MCP clients serialize list/int params as strings
+    if isinstance(book_ids, str):
+        book_ids = json.loads(book_ids)
+    if book_ids is not None:
+        book_ids = [int(bid) for bid in book_ids]
     logging.info(f"_bulk_update_metadata_impl called for library_name '{library_name}', field_name '{field_name}', old_value '{old_value}', new_value '{new_value}', book_ids '{book_ids}'")
     if not field_name:
         logging.debug("_bulk_update_metadata_impl returning error 'field_name is required'")
