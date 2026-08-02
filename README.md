@@ -52,7 +52,7 @@ JSON
                 "allow_delete_source": false
             },
             "export": {
-                "allowed_paths": ["d:/ebook_exports"s],
+                "allowed_paths": ["d:/ebook_exports"],
                 "allow_overwrite_destination": false
             },
             "worker_timeout": 300
@@ -61,7 +61,7 @@ JSON
     "port": 8000,
     "enable_worker_logging": false,
     "expose_resources_via_tools": true,
-    "log_level": "warning"
+    "log_level": "warning"
 }
 ```
 
@@ -111,7 +111,7 @@ JSON
             "command": "uvx",
             "args": [
                 "--from",
-                "github.com/FaceDeer/calibre_full_mcp_server",
+                "git+https://github.com/FaceDeer/calibre_full_mcp_server",
                 "calibre-full-mcp"
             ],
             "env": {
@@ -122,9 +122,44 @@ JSON
 }
 ```
 
-*(Note: If you have cloned the repository locally and wish to run from your local copy, you can replace `"github.com/FaceDeer/calibre_full_mcp_server"` with the `<full path to your local repository directory>`.)*
+*(Note: If you have cloned the repository locally and wish to run from your local copy, you can replace `"git+https://github.com/FaceDeer/calibre_full_mcp_server"` with the `<full path to your local repository directory>`.)*
 
 This should allow you to easily switch library configurations as needed for different agents by selecting which configuration to point `CALIBREMCP_CONFIGPATH` at.
+
+### macOS Setup Notes
+
+On macOS, Calibre's command line tools are not placed on the `PATH` by default. They live inside the application bundle:
+
+```
+/Applications/calibre.app/Contents/MacOS/
+```
+
+You can either reference that directory directly (see below), or have Calibre symlink the tools into `/usr/local/bin` via *Calibre → Preferences → Advanced → Miscellaneous → Install command line tools*.
+
+Additionally, GUI applications on macOS do not inherit the `PATH` from your shell profile, so an MCP client launched from the Dock (such as Claude Desktop) will not find `calibre-debug` or `uvx` on its own. Set an explicit `PATH` in the `env` block and give the absolute path to `uvx` in `command`:
+
+JSON
+
+```json
+{
+    "mcpServers": {
+        "calibre": {
+            "command": "/opt/homebrew/bin/uvx",
+            "args": [
+                "--from",
+                "git+https://github.com/FaceDeer/calibre_full_mcp_server",
+                "calibre-full-mcp"
+            ],
+            "env": {
+                "CALIBREMCP_CONFIGPATH": "<full path to your config.json>",
+                "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Applications/calibre.app/Contents/MacOS"
+            }
+        }
+    }
+}
+```
+
+*(Note: `uvx` is at `/opt/homebrew/bin/uvx` on Apple Silicon and `/usr/local/bin/uvx` on Intel Macs. Run `which uvx` in a terminal if you're unsure.)*
 
 ---
 

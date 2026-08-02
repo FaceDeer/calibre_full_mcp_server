@@ -9,7 +9,7 @@ description = "Calibre Full MCP Server"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp",
+    "mcp>=1.2,<2",
     "python-dateutil",
     "nltk"
 ]
